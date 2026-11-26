@@ -1,0 +1,8 @@
+#!name= 𝗗𝗶𝘀𝗰𝗼𝗿𝗱 𝗧𝗿𝗮𝗻𝘀𝗹𝗮𝘁𝗲 𝗩𝗶
+#!desc= 𝗯𝘆 𝗮𝗹𝗲𝗼𝗼
+
+[MITM]
+hostname = %APPEND% discord.com, *.discord.com, discordapp.com, *.discordapp.com
+
+[Script]
+DiscordTranslateVI = type=http-response,pattern=^https:\/\/(?:[a-z]+\.)?discord(?:app)?\.com\/api\/v\d+\/channels\/\d+\/(?:messages|threads\/search|post-data)(?:[\/?].*)?$,requires-body=1,max-size=4194304,timeout=60,argument="enabled=true&engine=auto&provider=openai&api_key=&model=&bilingual=false",script-path=https://raw.githubusercontent.com/aleotoidayy/nghluan/aleoo/discord-translate-vi.js
