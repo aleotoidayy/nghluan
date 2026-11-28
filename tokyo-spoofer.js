@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var TOKYO_CONFIG = {
+  var CONFIG = {
     latitude: 35.6895,
     longitude: 139.6917,
     horizontalAccuracy: 39,
@@ -10,6 +10,20 @@
     motionActivityType: 63,
     motionActivityConfidence: 467
   };
+
+  var args = {};
+  if (typeof $argument === "string") {
+    $argument.replace(/^"|"$/g, "").split("&").forEach(function (pair) {
+      var kv = pair.split("=");
+      if (kv.length === 2) args[kv[0].trim()] = kv[1].trim();
+    });
+  }
+  function useArg(name, key, limit) {
+    var n = Number(args[name]);
+    if (args[name] && isFinite(n) && Math.abs(n) <= limit) CONFIG[key] = n;
+  }
+  useArg("lat", "latitude", 90);
+  useArg("lon", "longitude", 180);
 
   var APPLE_WLOC_PREFIX = new Uint8Array([0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00]);
   var APPLE_WLOC_MARKER = new Uint8Array([0x00, 0x00, 0x00, 0x01, 0x00, 0x00]);
@@ -223,15 +237,26 @@
     return concatBytes(parts);
   }
 
-  function patchAppleWLocPayload(payload, config) {
+  function patchAppleWLocPayload(payload, config, maxLength) {
     var fields = parseFields(payload);
     var parts = [];
+    var room = maxLength;
+    for (var j = 0; j < fields.length; j++) {
+      var f = fields[j];
+      var isDevice = f.wireType === 2 && (f.fieldNumber === 2 || isCellResponseField(f.fieldNumber));
+      if (!isDevice && !ROOT_DROP_FIELDS[f.fieldNumber]) room -= f.raw.length;
+    }
+    function addDevice(part) {
+      if (part.length > room) return;
+      room -= part.length;
+      parts.push(part);
+    }
     for (var i = 0; i < fields.length; i++) {
       var field = fields[i];
       if (field.fieldNumber === 2 && field.wireType === 2) {
-        parts.push(makeLengthDelimitedField(2, patchWifiDevice(field.valueBytes, config)));
+        addDevice(makeLengthDelimitedField(2, patchWifiDevice(field.valueBytes, config)));
       } else if (isCellResponseField(field.fieldNumber) && field.wireType === 2) {
-        parts.push(makeLengthDelimitedField(field.fieldNumber, patchCellTower(field.valueBytes, config)));
+        addDevice(makeLengthDelimitedField(field.fieldNumber, patchCellTower(field.valueBytes, config)));
       } else if (!ROOT_DROP_FIELDS[field.fieldNumber]) {
         parts.push(field.raw);
       }
@@ -347,7 +372,8 @@
 
   function spoofAppleResponse(responseBytes, config) {
     var extraction = extractAppleWLocPayload(responseBytes);
-    var patchedPayload = patchAppleWLocPayload(extraction.payload, config);
+    var maxLength = extraction.kind === "arpc" ? Infinity : 0xffff;
+    var patchedPayload = patchAppleWLocPayload(extraction.payload, config, maxLength);
     var response;
     if (extraction.kind === "arpc") {
       var arpcOut = {
@@ -369,7 +395,10 @@
         extraction.suffix
       ]);
     } else {
-      response = buildAppleWLocResponse(patchedPayload, extraction.prefix);
+      response = concatBytes([
+        buildAppleWLocResponse(patchedPayload, extraction.prefix),
+        extraction.suffix || new Uint8Array(0)
+      ]);
     }
     return response;
   }
@@ -403,14 +432,6 @@
     return headers;
   }
 
-  function hexPreview(bytes, limit) {
-    if (!bytes) return "<none>";
-    var out = [];
-    var max = Math.min(bytes.length, limit || 16);
-    for (var i = 0; i < max; i++) out.push(("0" + bytes[i].toString(16)).slice(-2));
-    return out.join("");
-  }
-
   var hasRequest = typeof $request !== "undefined" && $request != null;
   var hasResponse = typeof $response !== "undefined" && $response != null;
 
@@ -421,9 +442,8 @@
       if (!responseBytes || responseBytes.length < 10) {
         $done({});
       } else {
-        var newResponseBytes = spoofAppleResponse(responseBytes, TOKYO_CONFIG);
+        var newResponseBytes = spoofAppleResponse(responseBytes, CONFIG);
         var headers = headersWithBinaryBody($response.headers, newResponseBytes.length);
-        headers["X-Location-Spoofer"] = "tokyo";
         if (typeof $response.status !== "undefined") {
           $done({ status: $response.status, headers: headers, body: newResponseBytes });
         } else {
