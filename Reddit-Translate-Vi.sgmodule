@@ -1,0 +1,8 @@
+#!name= 𝗥𝗲𝗱𝗱𝗶𝘁 𝗧𝗿𝗮𝗻𝘀𝗹𝗮𝘁𝗲 𝗩𝗶
+#!desc= 𝗯𝘆 𝗮𝗹𝗲𝗼𝗼
+
+[MITM]
+hostname = %APPEND% gql.reddit.com, gql-fed.reddit.com, oauth.reddit.com, www.reddit.com
+
+[Script]
+Reddit Dich Viet = type=http-response,pattern=^https:\/\/(gql(-fed)?\.reddit\.com\/|oauth\.reddit\.com\/|www\.reddit\.com\/.+\.json),requires-body=1,max-size=0,timeout=30,script-path=https://raw.githubusercontent.com/aleotoidayy/nghluan/aleoo/reddit-translate-vi.js
