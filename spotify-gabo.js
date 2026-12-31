@@ -1,4 +1,4 @@
-console.log("自动生成gabo响应");
+console.log("Auto-generated gabo response");
 $done({
   response: {
     status: 200,
