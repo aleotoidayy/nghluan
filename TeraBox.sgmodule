@@ -1,0 +1,10 @@
+#!name= 𝗧𝗲𝗿𝗮𝗕𝗼𝘅
+#!desc= 𝗯𝘆 𝗮𝗹𝗲𝗼𝗼
+
+
+[MITM]
+hostname = %APPEND% dm.terabox.com, firebaseremoteconfig.googleapis.com
+
+[Script]
+TeraBox = type=http-response,pattern=^https:\/\/dm\.terabox\.com\/(api\/(quota|subscribe\/status|user\/getinfo)|rest\/2\.0\/membership\/proxy\/(user|point)|rest\/1\.0\/operation\/tcc\/query)(\?.*)?$,requires-body=true,timeout=60,script-path=https://raw.githubusercontent.com/aleotoidayy/nghluan/aleoo/terabox.js
+TeraBoxConfig = type=http-response,pattern=^https:\/\/firebaseremoteconfig\.googleapis\.com\/v1\/projects\/dubox-aba90\/namespaces\/firebase:fetch(\?.*)?$,requires-body=true,timeout=60,script-path=https://raw.githubusercontent.com/aleotoidayy/nghluan/aleoo/terabox-ads.js
