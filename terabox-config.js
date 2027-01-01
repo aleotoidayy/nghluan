@@ -3,7 +3,7 @@ if (/firebaseremoteconfig|remoteconfig/i.test(url)) {
   try {
     let aleoo = JSON.parse($response.body);
     let e = aleoo.entries || {};
-    let free = {
+    let vip = {
       switch_app_open_ad: "0",
       switch_cold_app_open_insert_ad: "0",
       switch_home_card_ad: "0",
@@ -31,22 +31,6 @@ if (/firebaseremoteconfig|remoteconfig/i.test(url)) {
       switch_share_link_play_video_insert_ad: "0",
       switch_whole_network_search: "0",
       na_not_show_all_ad: "true",
-      ad_adx_and_h5_no_data_optimize: "true",
-      ad_hot_start_time_limit_seconds: "0",
-      ad_except_show_time_interval: "0",
-      ad_new_user_protect_time_day: "0",
-      ad_switch_image_preview: "0",
-      native_ad_pool_config: "{\"ad_pool_switch\":0}",
-      native_ad_pool_config_android: "{\"ad_pool_switch\":0}",
-      native_ad_pool_config_android_v3: "{\"adx_pool_switch\":false,\"max_pool_switch\":false,\"v2_poll_switch\":false}",
-      native_ad_pool_config_android_v4: "{\"pool_switch_v4\":false,\"duplicate_show_switch\":false,\"adx_banner_refresh_switch\":false}",
-      new_native_ad_pool_config_android: "{\"native_cache_pool_size\":0}",
-      extra_native_ad_swith: "{\"app_open\":0,\"front_video_paster\":0,\"middle_video_paster\":0,\"play_video_back\":0,\"play_video_save\":0,\"play_video_download\":0}",
-      video_ad_type_cycle_config: "{\"front_video_paster\":[0,0,0],\"middle_video_paster\":[0,0,0],\"play_video_back\":[0,0,0],\"play_video_save\":[0,0,0],\"share_link_download\":[0,0,0]}",
-      cold_app_open_ad_config: "{\"isShowNativeAd\":false,\"isShowMaxInterstitialAd\":false,\"isShowAdmobOpenAppAd\":false,\"isShowPangleOpenAppAd\":false}",
-      hot_app_open_ad_config: "{\"isShowMaxInterstitialAd\":false,\"isShowPangleOpenAppAd\":false,\"isShowAdmobOpenAppAd\":false}",
-      h5_interstitial_ad_config: "{\"h5_ad_switch\":false,\"h5_refresh_ad_switch\":false}",
-      h5_interstitial_ad_config_ios: "{\"h5_refresh_ad_switch\":false}",
       switch_reward_download: "0",
       switch_reward_video_quality: "0",
       switch_reward_video_speed_up: "0",
@@ -55,6 +39,25 @@ if (/firebaseremoteconfig|remoteconfig/i.test(url)) {
       na_switch_reward_ad_free_ad: "0",
       na_switch_reward_transfer_limit_ad: "0",
       na_switch_reward_video_acceleration_ad: "0",
+      video_quality_premium_config: "2160",
+      video_auto_highest_quality_function_switch: "1",
+      video_auto_highest_quality_function_daily_first_taste_duration: "0",
+      video_auto_highest_quality_function_other_taste_duration: "0",
+      upload_video_premium_switch: "1",
+      vip_video_upload_size_limit: "999999",
+      compress_video_parameters: "{\"video_compress_upload\":{\"compress_video_width\":3840,\"compress_video_height\":2160,\"compress_bitrate\":20000000,\"compress_min_bitrate\":1000,\"compress_frame_presecondkey\":60,\"compress_codec_type\":\"h265\",\"compress_file_type\":\"mov\"}}",
+      is_can_7_days_trial: "false",
+      new_user_subscribe_premium_guide: "0",
+      premium_guide_ad_free_switch: "0",
+      vip_pay_optimization_strategy_switch: "false",
+      vip_service_dialog_ui_strategy: "0",
+      share_link_unzip_enable: "1",
+      na_transfer_backgrounder_switch: "false",
+      na_transfer_opt_switch: "false",
+      share_link_save_video_insert_ad_show_frequency: "0",
+      an_sp_to_mmkv_switch: "0",
+      share_link_clipboard_clear_switch: "false",
+      share_link_save_video_insert_ad_show_frequency: "0",
       sentry_init_switch: "false",
       sentry_sampler_config: "{\"traces_sample_rate_default\":0,\"profiles_sample_rate_default\":0,\"sample_open\":false}",
       sentry_rate_config: "{\"init_in_application\":false,\"all_rate\":0,\"anr_open\":false,\"anr_rate\":0,\"traces_sample_rate_default\":0,\"profiles_sample_rate_default\":0,\"sample_open\":false,\"close_low_device\":true,\"attach_anr_more_info\":false}",
@@ -66,9 +69,13 @@ if (/firebaseremoteconfig|remoteconfig/i.test(url)) {
       webview_log_to_firebase: "false",
       security_fingerprint_switch: "0",
       show_recommend_video_list: "false",
-      novel_entrance_switch: "0"
+      novel_entrance_switch: "0",
+      resource_group_switch: "0",
+      resource_group_guide_switch: "0",
+      exploration_quota_switch: "false",
+      ads_consent_identifiers: ""
     };
-    Object.assign(e, free);
+    Object.assign(e, vip);
     aleoo.entries = e;
     $done({ status: 200, body: JSON.stringify(aleoo) });
   } catch (err) {
