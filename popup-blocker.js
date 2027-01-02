@@ -1,73 +1,71 @@
-var ALLOW = ["accounts.google.com", "appleid.apple.com"];
+const inject = function () {
+  const AD = /(^|\.)(doubleclick\.net|googlesyndication\.com|googleadservices\.com|adservice\.google\.com|google-analytics\.com|amazon-adsystem\.com|adnxs\.com|taboola\.com|outbrain\.com|criteo\.(com|net)|popads\.net|popcash\.net|propellerads\.com|exoclick\.com|magsrv\.com|juicyads\.com|adsterra\.com|highperformanceformat\.com|clickadu\.com|trafficstars\.com|hotjar\.com|scorecardresearch\.com)$/i;
+  const LOGIN = /(^|\.)(google\.com|facebook\.com|apple\.com|microsoftonline\.com|live\.com|github\.com|paypal\.com)$/i;
 
-function blocker(allow) {
-  function ok(url) {
-    try {
-      var u = new URL(url, location.href);
-      return u.host === location.host || allow.indexOf(u.host) !== -1;
-    } catch (e) { return false; }
-  }
+  const parse = (u) => { try { return new URL(u && u.url || u, location.href); } catch (e) { return null; } };
+  const isAd = (u) => { const x = parse(u); return !!x && AD.test(x.hostname); };
+  const base = (h) => h.split(".").slice(-2).join(".");
 
-  var realOpen = window.open;
-  window.open = function (url) {
-    if (url && ok(url)) return realOpen.apply(window, arguments);
-    return { closed: false, close: function () {}, focus: function () {}, blur: function () {} };
+  const realFetch = window.fetch;
+  if (realFetch) window.fetch = function (input) {
+    return isAd(input) ? Promise.resolve(new Response(null, { status: 204 })) : realFetch.apply(this, arguments);
   };
 
-  var aClick = HTMLAnchorElement.prototype.click;
-  HTMLAnchorElement.prototype.click = function () {
-    if (this.target === "_blank" && !ok(this.href)) return;
-    return aClick.apply(this, arguments);
+  const xhr = XMLHttpRequest.prototype, realOpen = xhr.open, realSend = xhr.send;
+  xhr.open = function (method, url) { this._ad = isAd(url); return realOpen.apply(this, arguments); };
+  xhr.send = function () {
+    if (!this._ad) return realSend.apply(this, arguments);
+    this.abort();
+    setTimeout(() => this.dispatchEvent(new Event("error")));
   };
 
-  ["submit", "requestSubmit"].forEach(function (name) {
-    var real = HTMLFormElement.prototype[name];
-    if (!real) return;
-    HTMLFormElement.prototype[name] = function () {
-      if (this.getAttribute("target") === "_blank" && !ok(this.getAttribute("action") || "")) return;
-      return real.apply(this, arguments);
-    };
-  });
+  const beacon = navigator.sendBeacon;
+  if (beacon) navigator.sendBeacon = function (url) {
+    return isAd(url) ? true : beacon.apply(this, arguments);
+  };
 
-  function isTrap(el) {
-    if (/^(HTML|BODY|VIDEO|CANVAS|IFRAME|IMG|INPUT)$/.test(el.tagName)) return false;
-    var s = getComputedStyle(el);
-    if (s.position !== "fixed" && s.position !== "absolute") return false;
-    if (!(parseInt(s.zIndex, 10) >= 1000)) return false;
-    var r = el.getBoundingClientRect();
-    if (r.width < innerWidth * 0.9 || r.height < innerHeight * 0.9) return false;
-    if (el.children.length || el.textContent.trim()) return false;
-    var clear = s.backgroundColor === "transparent" || /,\s*0(\.0\d*)?\)$/.test(s.backgroundColor);
-    return parseFloat(s.opacity) < 0.1 || (clear && s.backgroundImage === "none");
-  }
+  const allowed = (u) => {
+    const x = parse(u);
+    return !!x && !AD.test(x.hostname) && (base(x.hostname) === base(location.hostname) || LOGIN.test(x.hostname));
+  };
+  const winOpen = window.open;
+  window.open = function (url) { return allowed(url) ? winOpen.apply(this, arguments) : null; };
 
-  function sweep() {
-    if (!document.body) return;
-    var all = document.body.querySelectorAll("div, a, ins, span");
-    for (var i = 0; i < all.length; i++) if (isTrap(all[i])) all[i].remove();
-  }
-  document.addEventListener("DOMContentLoaded", sweep);
-  window.addEventListener("load", sweep);
-  setInterval(sweep, 1500);
-}
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest("a[href]");
+    if (a && isAd(a.href)) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+
+  const HIDE = "ins.adsbygoogle,[id^='google_ads_'],[id^='div-gpt-ad'],iframe[src*='doubleclick.net'],iframe[src*='googlesyndication'],[id^='taboola-'],.OUTBRAIN,.ad-banner,.ads-banner,.advertisement";
+  const SKIP = ".ytp-ad-skip-button,.ytp-skip-ad-button,.videoAdUiSkipButton,.vast-skip-button,.jw-skip";
+  const style = document.createElement("style");
+  style.textContent = HIDE + "{display:none!important}";
+  (document.head || document.documentElement).appendChild(style);
+
+  new MutationObserver((list) => {
+    for (const m of list) for (const n of m.addedNodes) {
+      if ((n.tagName === "SCRIPT" || n.tagName === "IFRAME") && n.src && isAd(n.src)) n.remove();
+    }
+    const skip = document.querySelector(SKIP);
+    if (skip) skip.click();
+  }).observe(document.documentElement, { childList: true, subtree: true });
+};
 
 (function () {
-  var headers = $response.headers || {};
-  var body = $response.body;
-  var type = "", csp = "";
-  Object.keys(headers).forEach(function (k) {
-    var key = k.toLowerCase();
-    if (key === "content-type") type = String(headers[k]);
-    if (key === "content-security-policy") csp = String(headers[k]);
+  const headers = $response.headers || {};
+  const key = (n) => Object.keys(headers).find((k) => k.toLowerCase() === n);
+  const body = $response.body;
+  if (!body || !String(headers[key("content-type")] || "").includes("text/html")) return $done({});
+
+  const head = body.match(/<head(\s[^>]*)?>/i);
+  if (!head) return $done({});
+  const at = head.index + head[0].length;
+
+  ["content-security-policy", "content-security-policy-report-only"].forEach((n) => {
+    if (key(n)) delete headers[key(n)];
   });
-  if (typeof body !== "string" || !/text\/html/i.test(type)) return $done({});
-  var head = /<head(\s[^>]*)?>/i;
-  if (!head.test(body)) return $done({});
-
-  var nonce = csp.match(/'nonce-([^']+)'/);
-  if (csp && !nonce) console.log("[Popup] Trang co CSP, script chen vao co the bi chan");
-  var tag = "<script" + (nonce ? ' nonce="' + nonce[1] + '"' : "") + ">(" +
-    blocker.toString() + ")(" + JSON.stringify(ALLOW) + ");</script>";
-
-  $done({ body: body.replace(head, function (m) { return m + tag; }) });
+  $done({
+    headers,
+    body: body.slice(0, at) + "<script>(" + inject.toString() + ")()</scr" + "ipt>" + body.slice(at),
+  });
 })();
